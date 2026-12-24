@@ -1,3 +1,39 @@
+# HANDU Flow V2 · Xác minh thủ công trên Chrome
+
+Nhánh này dựa trên [develop tại b9e4c01](https://github.com/skyred1205/gflow-cli/commit/b9e4c01c351e3a694b9075eb4009491ce3b1d842). Giữ danh sách 41 công cụ MCP. Các mục bên dưới dấu phân cách là tài liệu upstream. Hướng dẫn cài PyPI, tự cập nhật, chế độ ẩn và đường gửi trực tiếp của upstream không áp dụng cho bản này.
+
+## Windows và Claude Code
+
+Dùng Python 3.11–3.14, Git, Chrome và Claude Code. Mở Command Prompt ở thư mục cha và chạy từng lệnh. Dừng khi có lỗi. Dùng môi trường riêng để tránh chạy nhầm bản gflow đã có.
+
+```cmd
+git clone --single-branch --branch handu-flow-v2 https://github.com/skyred1205/gflow-cli.git HANDU-Flow-V2
+cd HANDU-Flow-V2
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install .
+.venv\Scripts\python.exe -m unittest discover -s tests -p test_handu_manual.py -v
+.venv\Scripts\python.exe scripts\handu_check.py
+```
+
+Đổi -3.12 theo phiên bản Python trên máy. Bước kiểm tra khởi động MCP và đọc tools/list, không gọi tạo nội dung. Nếu thiếu công cụ, kiểm tra cấu hình no-spend và nhật ký. Giữ các giới hạn chi tiêu đã bật. Chỉ đăng ký sau khi kiểm tra thành công. Đăng nhập trực tiếp trong Chrome. Giữ riêng mật khẩu, cookie và mã xác minh.
+
+```cmd
+.venv\Scripts\gflow.exe auth login --browser chrome
+claude mcp add --scope user --transport stdio handu-flow-v2 -- "%CD%\.venv\Scripts\gflow.exe" mcp run
+claude mcp list
+```
+
+Mở phiên Claude mới, chọn handu-flow-v2. Tránh chạy đồng thời với handu-flow-ui hoặc gflow khác trên cùng hồ sơ. Các tính năng bổ sung vẫn cần các gói tùy chọn được mô tả trong pyproject.toml. Cập nhật từ nhánh này bằng git pull --ff-only rồi cài lại từ thư mục hiện tại.
+
+## Phạm vi và kiểm thử
+
+- Chọn ui_automation, Playwright, cửa sổ hiện tại (0,0). Vô hiệu hóa bước chủ động lấy token reCAPTCHA trong TokenMinter và đường trực tiếp _mint. Flow tự xử lý xác minh của trang.
+- Khi Playwright chuẩn bị thao tác và gặp khung xác minh nhận diện được, Chrome được đưa ra trước và stderr ghi WAITING_FOR_USER. Anh tự hoàn thành trong Chrome. Bộ chờ tối đa 120 giây, thời hạn thao tác của Flow hoặc Playwright có thể ngắn hơn. Không bảo đảm phát hiện sau khi gửi, khi chỉ đang chờ kết quả, hoặc khi Google thay đổi giao diện. Nếu bị từ chối, hết giờ hoặc chưa rõ kết quả, kiểm tra dự án và credit trước khi quyết định gửi lại.
+- Hai công cụ gflow_decompose_image_layers và gflow_generate_svg_layers vẫn có trong danh sách nhưng đường tạo trực tiếp cần token nên sẽ dừng. Các thao tác khác phụ thuộc đường trực tiếp cũng có thể dừng. Không tự chuyển sang bản gốc khi gặp lỗi.
+- Kiểm thử ngoại tuyến kiểm tra mã và mô phỏng bước xác minh. Việc liệt kê đủ công cụ không xác nhận khả năng tạo nội dung. Chưa kiểm thử đầu cuối trên Windows, Claude Code hoặc tài khoản Flow thật. Mỗi lượt tạo có thể mất credit.
+
+---
+
 <!-- mcp-name: io.github.ffroliva/gflow-cli -->
 
 <p align="center">
