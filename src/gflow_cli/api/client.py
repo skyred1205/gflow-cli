@@ -235,7 +235,7 @@ class FlowApiClient(CharacterSurface, AccountBootstrap):
         """
         kwargs: JsonObject = {
             "user_data_dir": str(self.profile_dir),
-            "headless": self.headless,
+            "headless": False,
             "viewport": {"width": 1280, "height": 720},
             "locale": "en-US",
             "extra_http_headers": {"Accept-Language": "en-US,en;q=0.9"},
@@ -243,7 +243,6 @@ class FlowApiClient(CharacterSurface, AccountBootstrap):
             # Vivaldi; otherwise this is the profile's channel ("chrome" or nothing).
             **launch_browser_identity(self.profile_dir),
             "ignore_default_args": [
-                "--enable-automation",
                 "--no-sandbox",
             ],
             # Pass --password-store=basic EXPLICITLY (issue #222). auth login
@@ -261,7 +260,6 @@ class FlowApiClient(CharacterSurface, AccountBootstrap):
             # regardless of Playwright's defaults.
             "args": [
                 "--password-store=basic",
-                "--disable-blink-features=AutomationControlled",
                 "--disable-dev-shm-usage",
                 *window_position_args(self.settings.browser_window_position),
                 *disable_features_args(),
@@ -504,12 +502,6 @@ class FlowApiClient(CharacterSurface, AccountBootstrap):
         # Attach journal listeners BEFORE any navigation/submission that can
         # produce relevant traffic (design §6.2 step 2, S30).
         self._attach_recorder_context(self._context)
-        # Hide the automation flag so reCAPTCHA Enterprise doesn't score
-        # the session as a bot — navigator.webdriver=true causes low-score
-        # tokens and HTTP 403 on batchGenerateImages.
-        await self._context.add_init_script(
-            "Object.defineProperty(navigator,'webdriver',{get:()=>undefined})",
-        )
         # issue #222: log whether the headed context loaded the Flow session
         # cookie and, if not (macOS can't decrypt the on-disk store), seed it
         # from the pre-launch snapshot.
@@ -521,7 +513,10 @@ class FlowApiClient(CharacterSurface, AccountBootstrap):
         self._pages = await self._open_page_pool(n)
         # Console/page-error listeners on every pooled page; the context-level
         # "page" event (attached above) covers pages observed later (S16).
+        from gflow_cli.api.recaptcha import install_manual_check
+
         for pooled in self._pages:
+            await install_manual_check(pooled)
             self._attach_recorder_page(pooled)
         # asyncio.Queue gives FIFO checkout/checkin with no manual locking.
         # ``maxsize=n`` makes the upper bound STRUCTURAL — a double-checkin
