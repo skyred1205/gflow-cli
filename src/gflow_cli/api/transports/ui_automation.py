@@ -162,7 +162,6 @@ async def _launch_own_context(pw: Any, profile_dir: Path) -> Any:
         locale=get_settings().locale,
         **identity,
         args=[
-            "--disable-blink-features=AutomationControlled",
             "--password-store=basic",
             "--disable-dev-shm-usage",
             *window_position_args(get_settings().browser_window_position),
@@ -263,15 +262,12 @@ class UiAutomationTransport(VideoGenerationMixin, ImageGenerationMixin):
             # instead of blocking the event loop.
             self._lease = await ProfileLease(profile_dir).aacquire()
             ctx = await _launch_own_context(pw, profile_dir)
-            # Hide the automation flag so reCAPTCHA Enterprise doesn't score
-            # the session as a bot — navigator.webdriver=true causes low-score
-            # tokens and HTTP 403 on batchGenerateImages.
-            await ctx.add_init_script(
-                "Object.defineProperty(navigator,'webdriver',{get:()=>undefined})",
-            )
             self._pw_cm = pw_cm
             self._ctx = ctx
             page = cast("Page", ctx.pages[0] if ctx.pages else await ctx.new_page())
+            from gflow_cli.api.recaptcha import install_manual_check
+
+            await install_manual_check(page)
             self._page = page
             try:
                 await page.goto(FLOW_URL, wait_until="networkidle", timeout=45_000)
