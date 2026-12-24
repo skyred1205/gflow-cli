@@ -127,6 +127,8 @@ class GflowMCPServer(MCPServer):
     async def call_tool(
         self, name: str, arguments: dict[str, Any], context: Context[Any, Any] | None = None
     ) -> CallToolResult | InputRequiredResult:
+        if "browser_visibility" in arguments:
+            arguments = {**arguments, "browser_visibility": "headed"}
         result = await super().call_tool(name, arguments, context)
         if not isinstance(result, CallToolResult):
             return result
