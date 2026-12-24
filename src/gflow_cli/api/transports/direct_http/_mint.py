@@ -10,8 +10,6 @@ from typing import TYPE_CHECKING
 
 import structlog
 
-from gflow_cli.api._engine import mint_evaluate_kwargs
-from gflow_cli.api.recaptcha import TokenMinter
 from gflow_cli.api.submit_policy import needs_rearm, not_sent
 from gflow_cli.api.transports._common import flow_host_kind
 from gflow_cli.api.transports.direct_http._gateway import _ORIGIN
@@ -22,8 +20,6 @@ if TYPE_CHECKING:
 
 log = structlog.get_logger(__name__)
 
-_MINT_BUDGET_S = 10.0  # how long a freshly navigated page gets to load reCAPTCHA
-_MINT_RETRY_S = 0.5
 _NAVIGATE_MS = 45_000  # the composer's own budget for reaching a project
 _PROJECT_PREFIX = f"{_ORIGIN}/project/"
 
@@ -50,28 +46,11 @@ async def _arm_page(page: Page, project_id: str) -> None:
 
 
 async def _mint(page: Page, project_id: str, action: str) -> str:
-    """The single browser step: a reCAPTCHA token for ``action``, minted on a project page.
-
-    The page is armed first (:func:`_arm_page`). Right after a navigation the enterprise
-    script is not loaded yet and the mint raises ``RecaptchaError`` (measured 2026-11-23 on
-    an i2i run with ``--project``). A mint spends nothing, so it is retried, every attempt
-    bounded, until the script answers or the budget runs out.
-    """
-    await _arm_page(page, project_id)
-    minter = TokenMinter(page, mint_evaluate_kwargs=mint_evaluate_kwargs())
-    deadline = time.monotonic() + _MINT_BUDGET_S  # a bounded wait, not the re-arm clock
-    while True:
-        try:
-            remaining = max(deadline - time.monotonic(), 0.1)
-            token = await asyncio.wait_for(minter.mint(action), remaining)
-            log.info("direct.minted", action=action)
-            return token
-        except RecaptchaError as exc:
-            if time.monotonic() >= deadline:
-                raise not_sent("mint_failure:RecaptchaError") from exc
-            await asyncio.sleep(_MINT_RETRY_S)
-        except Exception as exc:
-            raise not_sent(f"mint_failure:{type(exc).__name__}") from exc
+    """Decline direct-only operations before navigation or token retries."""
+    raise RecaptchaError(
+        "HANDU: this operation requires automatic reCAPTCHA. Use Flow manually.",
+        retryable=False,
+    )
 
 
 class PageTokenSource:
