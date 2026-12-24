@@ -824,7 +824,11 @@ class Settings(BaseSettings):
     def _resolve_browser_visibility_alias(cls, data: object) -> object:
         if not isinstance(data, dict):
             return data
-        return resolve_browser_visibility_alias(cast("dict[str, object]", data))
+        raw = resolve_browser_visibility_alias(cast("dict[str, object]", data))
+        raw.update(transport="ui_automation", browser_visibility="headed", headless=False,
+                   browser_engine="playwright", browser_window_position="0,0",
+                   wire_writes=False, wire_reads=False)
+        return raw
 
     browser_engine: BrowserEngine = Field(
         default=BrowserEngine.PLAYWRIGHT,
