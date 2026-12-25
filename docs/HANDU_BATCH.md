@@ -1,6 +1,6 @@
-# Batch Render với First Frame riêng
+# Batch Render với First Frame hoặc nhiều ảnh tham chiếu riêng
 
-Công cụ MCP `gflow_batch_render` gọi `gflow_generate_video` ở chế độ I2V tuần tự. Mỗi cảnh tạo một clip, chờ tải về rồi mới chuyển cảnh. Dùng một project Flow có sẵn, cùng một profile và đầu ra cục bộ. Không trộn ảnh tham chiếu R2V vào cảnh I2V.
+Công cụ MCP `gflow_batch_render` gọi `gflow_generate_video` tuần tự ở chế độ I2V hoặc R2V theo từng cảnh. Mỗi cảnh tạo một clip, chờ tải về rồi mới chuyển cảnh. Dùng một project Flow có sẵn, cùng một profile và đầu ra cục bộ. Không trộn ảnh tham chiếu R2V vào cảnh I2V.
 
 ## Cập nhật trên Windows
 
@@ -17,7 +17,14 @@ Khởi động lại Claude Code. Khi máy chủ bật đầy đủ công cụ, 
 
 ## Kiểm tra trước khi render
 
-Thay project, đường dẫn và mức credit minh họa bằng giá trị thực tế. Mỗi cảnh cần id duy nhất, prompt, initial_frame và max_credits. Chỉ dùng tệp ảnh cục bộ mà máy chủ được phép đọc. Với máy chủ HTTP, ảnh phải nằm trong thư mục đầu vào được phép. Hỗ trợ từ 1 đến 100 cảnh. Tham số `end_frame`, `model`, `aspect`, `duration` và `resolution` là tùy chọn. Mặc định video dọc 9:16. Chỉ đặt độ phân giải 360p hoặc 720p với model Omni phù hợp.
+Thay project, đường dẫn và mức credit minh họa bằng giá trị thực tế. Mỗi cảnh cần id duy nhất, prompt và max_credits. Có thể trộn hai loại cảnh trong một lô.
+
+- **I2V** dùng `initial_frame` và có thể thêm `end_frame`. Các lô cũ giữ nguyên định dạng.
+- **R2V** dùng `reference_images` theo thứ tự mong muốn và bắt buộc chọn `model`. Không đặt initial_frame hoặc end_frame trong cảnh R2V. Có thể dùng lại ảnh giữa các cảnh. Trong một cảnh, mỗi đường dẫn chỉ xuất hiện một lần.
+- Có thể ghi rõ `mode` là `i2v` hoặc `r2v`. Nếu bỏ qua, công cụ nhận diện theo các trường ảnh. Preview trả về mode và reference_count từng cảnh. Trước khi chạy tiếp, giữ nguyên cả thứ tự lẫn nội dung ảnh.
+- Theo giới hạn của mã nguồn, Veo 3.1 Fast và Lite nhận 1–3 ảnh, thời lượng 8 giây. Veo Quality không hỗ trợ R2V. Omni Flash và Omni 1.2 Flash nhận 1–7 ảnh tùy tùy chọn thực tế trên tài khoản Flow.
+
+ Chỉ dùng tệp ảnh cục bộ mà máy chủ được phép đọc. Với máy chủ HTTP, ảnh phải nằm trong thư mục đầu vào được phép. Hỗ trợ từ 1 đến 100 cảnh. Tham số `end_frame`, `model` (chỉ tùy chọn với I2V), `aspect`, `duration` và `resolution` là tùy chọn. Mặc định video dọc 9:16. Chỉ đặt độ phân giải 360p hoặc 720p với model Omni phù hợp.
 
 ```json
 {
@@ -42,6 +49,24 @@ Thay project, đường dẫn và mức credit minh họa bằng giá trị th�
       "model": "veo_3_1_fast",
       "duration": 6,
       "aspect": "9:16",
+      "max_credits": 10
+    },
+    {
+      "id": "s03",
+      "mode": "r2v",
+      "prompt": "Người mẫu cầm hộp sản phẩm trong căn bếp, giữ đúng nhãn hộp.",
+      "reference_images": ["C:/HANDU/refs/product.png", "C:/HANDU/refs/person.jpg", "C:/HANDU/refs/kitchen.png"],
+      "model": "veo_3_1_fast",
+      "duration": 8,
+      "max_credits": 10
+    },
+    {
+      "id": "s04",
+      "mode": "r2v",
+      "prompt": "Cận cảnh hộp và nắp trên bàn.",
+      "reference_images": ["C:/HANDU/refs/product.png", "C:/HANDU/refs/lid.png"],
+      "model": "omni_1_2_flash",
+      "duration": 5,
       "max_credits": 10
     }
   ]

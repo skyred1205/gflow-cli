@@ -1,4 +1,4 @@
-"""Independent sequential I2V queue. The existing video tool owns all Flow I/O."""
+"""Independent sequential I2V/R2V queue. The existing video tool owns all Flow I/O."""
 from __future__ import annotations
 
 import asyncio
@@ -15,6 +15,7 @@ from gflow_cli.api.video import (
     Aspect, GenerateVideoRequest, I2V_DEFAULT_MODEL, Mode, VideoModel,
     validate_duration_for_model,
 )
+from gflow_cli.handu_r2v import ReferenceScene, prepare_references
 from gflow_cli.mcp.out_file import checked_input
 
 
@@ -22,6 +23,8 @@ class Scene(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
     id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
     prompt: str = Field(min_length=1)
+    # Exclude the discriminator to keep pre-R2V I2V fingerprints byte-compatible.
+    mode: Literal["i2v"] = Field(default="i2v", exclude=True)
     initial_frame: str = Field(min_length=1)
     end_frame: str | None = Field(default=None, min_length=1)
     model: str | None = Field(default=None, min_length=1)
@@ -35,7 +38,10 @@ def _digest(value: object) -> str:
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
-async def _prepare(scene: Scene, validate: Callable[[Path], Awaitable[None]]) -> tuple[dict[str, Any], str]:
+async def _prepare(scene: Scene | ReferenceScene, validate: Callable[[Path], Awaitable[None]]) -> tuple[dict[str, Any], str]:
+    if isinstance(scene, ReferenceScene):
+        arguments, ordered_hashes = await prepare_references(scene, validate, _file_hash)
+        return arguments, _digest([scene.id, scene.mode, arguments, ordered_hashes])
     args = scene.model_dump(exclude={"id"}, exclude_none=True)
     hashes = {}
     for key in ("initial_frame", "end_frame"):
@@ -75,7 +81,7 @@ def _saved(result: dict[str, Any]) -> bool:
 
 
 async def run_batch(
-    *, db: Path, profile: str, project: str, run_id: str, scenes: list[Scene],
+    *, db: Path, profile: str, project: str, run_id: str, scenes: list[Scene | ReferenceScene],
     action: str, render: Callable[..., Awaitable[dict[str, Any]]],
     validate: Callable[[Path], Awaitable[None]], cap: int | None = None,
     limit: int | None = None,
@@ -106,7 +112,9 @@ async def run_batch(
             raise ValueError(f"Check scene {scene.id}: {exc}") from exc
     fingerprint = _digest([project, [stamp for _, stamp in plan]])
     rows: list[dict[str, Any]] = [
-        {"id": s.id, "status": "queued", "max_credits": s.max_credits} for s in scenes
+        {"id": s.id, "status": "queued", "max_credits": s.max_credits,
+         "mode": s.mode, "reference_count": len(s.reference_images) if isinstance(s, ReferenceScene) else 0}
+        for s in scenes
     ]
     report = {"run_id": run_id, "project": project, "credit_cap_sum": budget, "scenes": rows}
     if action == "preview":
@@ -157,7 +165,7 @@ async def run_batch(
                 return dict(report, status="review", stopped_at=row["id"], reason="input_changed")
             try:
                 result = await render(
-                    **args, profile=profile, project=project, mode="i2v",
+                    **args, profile=profile, project=project, mode=scenes[i].mode,
                     browser_visibility="headed", count=1, wait=True,
                 )
             except (Exception, asyncio.CancelledError) as exc:
