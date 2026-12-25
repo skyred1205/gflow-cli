@@ -1,6 +1,6 @@
 # HANDU Flow V2 · Xác minh thủ công trên Chrome
 
-Nhánh này dựa trên [develop tại b9e4c01](https://github.com/skyred1205/gflow-cli/commit/b9e4c01c351e3a694b9075eb4009491ce3b1d842). Giữ danh sách 41 công cụ MCP. Các mục bên dưới dấu phân cách là tài liệu upstream. Hướng dẫn cài PyPI, tự cập nhật, chế độ ẩn và đường gửi trực tiếp của upstream không áp dụng cho bản này.
+Nhánh này dựa trên [develop tại b9e4c01](https://github.com/skyred1205/gflow-cli/commit/b9e4c01c351e3a694b9075eb4009491ce3b1d842). Giữ 41 công cụ MCP cũ và thêm [Batch Render với First Frame riêng](docs/HANDU_BATCH.md) (42 công cụ khi bật đầy đủ). Các mục bên dưới dấu phân cách là tài liệu upstream. Hướng dẫn cài PyPI, tự cập nhật, chế độ ẩn và đường gửi trực tiếp của upstream không áp dụng cho bản này.
 
 ## Windows và Claude Code
 
@@ -11,7 +11,7 @@ git clone --single-branch --branch handu-flow-v2 https://github.com/skyred1205/g
 cd HANDU-Flow-V2
 py -3.12 -m venv .venv
 .venv\Scripts\python.exe -m pip install .
-.venv\Scripts\python.exe -m unittest discover -s tests -p test_handu_manual.py -v
+.venv\Scripts\python.exe -m unittest discover -s tests -p "test_handu*.py" -v
 .venv\Scripts\python.exe scripts\handu_check.py
 ```
 

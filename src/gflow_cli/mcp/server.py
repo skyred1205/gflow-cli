@@ -208,6 +208,7 @@ _SPEND_TOOLS = (
     "gflow_decompose_image_layers",
     "gflow_generate_svg_layers",
     "gflow_generate_video",
+    "gflow_batch_render",
     "gflow_upscale_video",
     "gflow_extend_video",
     "gflow_edit_video",
@@ -304,6 +305,7 @@ def _register_surfaces() -> None:
     from gflow_cli.mcp import character_tools as _character_tools
     from gflow_cli.mcp import doctor_tools as _doctor_tools
     from gflow_cli.mcp import feedback_tools as _feedback_tools
+    from gflow_cli.mcp import handu_batch_tools as _handu_batch_tools
     from gflow_cli.mcp import image_layer_tools as _image_layer_tools
     from gflow_cli.mcp import image_tools as _image_tools
     from gflow_cli.mcp import image_usage_tools as _image_usage_tools
@@ -325,6 +327,7 @@ def _register_surfaces() -> None:
         _character_tools,
         _doctor_tools,
         _feedback_tools,
+        _handu_batch_tools,
         _image_layer_tools,
         _image_tools,
         _image_usage_tools,

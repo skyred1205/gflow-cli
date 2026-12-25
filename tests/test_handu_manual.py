@@ -23,6 +23,7 @@ class ManualTests(unittest.IsolatedAsyncioTestCase):
                         names.append(node.name)
         self.assertEqual(sorted(names), [
             "gflow_auth_status",
+            "gflow_batch_render",
             "gflow_character_create",
             "gflow_character_list",
             "gflow_character_show",
